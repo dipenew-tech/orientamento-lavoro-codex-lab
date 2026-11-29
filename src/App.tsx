@@ -593,13 +593,13 @@ export default function App() {
                           <option value="Giardiniere">Giardiniere</option>
                           <option value="Segreteria (assistenza d'ufficio/reception)">Segreteria (assistenza d'ufficio/reception)</option>
                           <option value="Autista (conducente/fattorino)">Autista (conducente/fattorino)</option>
-                          <option value="Altro">Altro</option>
+                          <option value="Altro">Nuova professione</option>
                         </select>
                       </div>
 
                       {isOtherJob && (
                         <div>
-                          <label className={`block text-xs mb-1 ${t.labelColor}`}>Specifica altro lavoro *</label>
+                          <label className={`block text-xs mb-1 ${t.labelColor}`}>Indica la nuova professione *</label>
                           <input
                             type="text"
                             required
