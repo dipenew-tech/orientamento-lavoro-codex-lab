@@ -423,7 +423,7 @@ export function generateLocalFallback(inputs: {
   zoneResident: string;
   zoneJobSought: string;
   officinaOpportunity?: boolean;
-}): GeneratedLetter {
+}, verifiedAgencies?: Cooperative[]): GeneratedLetter {
   const { recipientName, gender, nationality, italianLevel, jobSought, zoneResident, zoneJobSought, officinaOpportunity } = inputs;
 
   const isItalian = ["italia", "italiana", "italiano"].includes(nationality.toLowerCase());
@@ -446,7 +446,7 @@ export function generateLocalFallback(inputs: {
     "autista (conducente/fattorino)"
   ];
   const jsLower = jobSought.trim().toLowerCase();
-  const isAltro = jsLower === "altro" || (
+  const isAltro = verifiedAgencies ? verifiedAgencies.length === 0 : jsLower === "altro" || (
     !CORE_PROFESSIONS.some(p => 
       p.toLowerCase() === jsLower ||
       jsLower.includes(p.split(" ")[0].toLowerCase()) ||
@@ -455,7 +455,7 @@ export function generateLocalFallback(inputs: {
   );
 
   // 1. Resolve Cooperatives based on jobSought category with high precision from the curated local database
-  let selectedCoops: Cooperative[] = isAltro ? [] : queryLocalDb(jobSought, zoneResident, zoneJobSought);
+  let selectedCoops: Cooperative[] = verifiedAgencies ?? (isAltro ? [] : queryLocalDb(jobSought, zoneResident, zoneJobSought));
 
 
   // 2. Resolve Public Offices based on zoneResident

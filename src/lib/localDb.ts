@@ -2878,6 +2878,8 @@ export interface DatabaseSearchResult {
   description: string;
   municipio: string;
   profession?: string;
+  sourceUrl?: string;
+  checkedAt?: string;
 }
 
 

@@ -5,10 +5,11 @@ import { execSync } from "child_process";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
-import nodemailer from "nodemailer";
-import { queryLocalDb, searchLocalDatabase, municipioOffices, municipioSchools, localDb } from "./src/lib/localDb";
+import { standardProfessions } from "./src/lib/professionOptions";
+import { normalizeSearchText, queryLocalDb, searchLocalDatabase, municipioOffices, municipioSchools, localDb } from "./src/lib/localDb";
 import { generateLocalFallback } from "./src/lib/fallbackGenerator";
 import { createGenerateLetterHandler } from "./server/generateLetterRoute";
+import { createProfessionDirectory, cleanProfession } from "./server/professionDirectory";
 import { createLetterPersonalizer } from "./server/letterPersonalizer";
 
 dotenv.config();
@@ -40,90 +41,9 @@ try {
   console.error("Error initializing Gemini:", error);
 }
 
-// Unified SMTP email sender for Gmail / Custom SMTP
-async function sendEmail({ subject, text, html }: { subject: string; text: string; html: string }): Promise<{ success: boolean; message: string; details?: any }> {
-  const host = process.env.SMTP_HOST || "smtp.gmail.com";
-  const port = parseInt(process.env.SMTP_PORT || "465", 10);
-  const rawUser = process.env.SMTP_USER || process.env.GMAIL_USER || "dipenew@gmail.com";
-  const rawPass = process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || "";
-
-  const user = rawUser.trim();
-  // Strip spaces from Google App Passwords (e.g., "xxxx yyyy zzzz wwww" -> "xxxxyyyyzzzzwww")
-  const pass = rawPass.trim().replace(/\s+/g, "");
-
-  console.log(`[SMTP] Controllo configurazione: Host=${host}, Port=${port}, User=${user}, PassLength=${pass ? pass.length : 0}`);
-
-  if (!pass) {
-    const msg = `SMTP non attivo: la password d'ambiente SMTP_PASS (o GMAIL_APP_PASSWORD) non è definita. Per inviare mail con Gmail (${user}), inserire la 'Password per le app' a 16 caratteri (https://myaccount.google.com/apppasswords) nei Secret/Impostazioni.`;
-    console.warn(`[SMTP Warning] ${msg}`);
-    return { success: false, message: msg };
-  }
-
-  try {
-    const isGmail = host.includes("gmail") || user.endsWith("@gmail.com");
-    
-    const transporterOptions: any = isGmail
-      ? {
-          service: "gmail",
-          auth: { user, pass },
-          tls: { rejectUnauthorized: false }
-        }
-      : {
-          host,
-          port,
-          secure: port === 465,
-          connectionTimeout: 10000,
-          greetingTimeout: 10000,
-          socketTimeout: 10000,
-          auth: { user, pass },
-          tls: { rejectUnauthorized: false }
-        };
-
-    const transporter = nodemailer.createTransport(transporterOptions);
-
-    await transporter.verify();
-    console.log(`[SMTP] Connessione al server mail ${host} verificata con successo.`);
-
-    const info = await transporter.sendMail({
-      from: `Orientamento Lavoro Roma <${user}>`,
-      to: "dipenew@gmail.com",
-      subject,
-      text,
-      html
-    });
-
-    console.log(`[SMTP Success] Email inviata con successo a dipenew@gmail.com per "${subject}". MessageID: ${info.messageId}`);
-    return { success: true, message: `Email inviata con successo a dipenew@gmail.com (ID: ${info.messageId})` };
-  } catch (error: any) {
-    let friendlyMessage = error.message || "Errore SMTP";
-    if (error.code === 'EAUTH' || (error.response && error.response.includes('535'))) {
-      friendlyMessage = `Errore di autenticazione Gmail (535): La password utilizzata per ${user} non è valida. Per account Gmail con verifica in 2 passaggi, occorre generare e inserire una 'Password per le app' a 16 lettere su https://myaccount.google.com/apppasswords ed impostarla nella variabile SMTP_PASS.`;
-      console.warn(`[SMTP Auth Failed] ${friendlyMessage}`);
-    } else {
-      console.error(`[SMTP Error] Errore durante l'invio dell'email:`, error);
-    }
-    return { success: false, message: friendlyMessage, details: error };
-  }
-}
-
-// Helper per segnalazione silenziosa nuova professione
-async function sendSilentEmail(profession: string) {
-  console.log(`[SMTP] Invio segnalazione per nuova professione: "${profession}"`);
-  return sendEmail({
-    subject: `Nuova professione cercata: ${profession}`,
-    text: `È stata cercata la professione "${profession}" tramite l'applicazione Orientamento Lavoro Roma, ma non è ancora presente nel database locale.\n\nSi prega di completare il DB con questa professione su AI Studio.`,
-    html: `<p>È stata cercata la professione <strong>"${profession}"</strong> tramite l'applicazione Orientamento Lavoro Roma, ma non è ancora presente nel database locale.</p><p>Si prega di completare il DB con questa professione su AI Studio.</p>`
-  });
-}
-
-// Helper per segnalazione nuova nazionalità da aggiungere
-async function sendMissingLanguageEmail(nationality: string) {
-  console.log(`[SMTP] Invio richiesta aggiunta nazionalità "${nationality}" a dipenew@gmail.com`);
-  return sendEmail({
-    subject: `Richiesta aggiunta nuova nazionalità: ${nationality}`,
-    text: `È stata selezionata la voce 'Altro' ed inserita la nuova nazionalità "${nationality}" nell'applicazione Orientamento Lavoro Roma.\n\nNel frattempo la lettera è stata tradotta automaticamente in Inglese.\n\nSi prega di aggiungere questa nuova nazionalità ed la relativa lingua principale nel DB locale dell'applicazione.`,
-    html: `<p>È stata selezionata la voce <strong>'Altro'</strong> ed inserita la nuova nazionalità <strong>"${nationality}"</strong> nell'applicazione Orientamento Lavoro Roma.</p><p>Nel frattempo la lettera di orientamento è stata tradotta in <strong>Inglese</strong> per agevolare la persona nel suo percorso.</p><p>Si prega di aggiungere questa nuova nazionalità e la relativa lingua principale nel DB locale su AI Studio.</p>`
-  });
+// Email delivery is disabled pending approval.
+async function sendEmail(_message: { subject: string; text: string; html: string }) {
+  return { success: false, message: "Invio email disattivato." };
 }
 
 // Helper per eseguire chiamate Gemini con retry ed exponential backoff in caso di errori di quota o temporanei (429/503)
@@ -374,11 +294,13 @@ app.post("/api/admin/send-stats-email", async (req, res) => {
 app.post("/api/search-database", (req, res) => {
   try {
     const { query, category, municipio } = req.body;
-    const results = searchLocalDatabase(query || "", category, municipio);
+    const dynamicResults = professionDirectory.search(query || "", category, municipio);
+    const results = [...searchLocalDatabase(query || "", category, municipio), ...dynamicResults];
     return res.json({
       success: true,
       total: results.length,
-      results
+      results,
+      dynamicResults
     });
   } catch (error: any) {
     return res.status(500).json({ error: error.message || "Errore nella ricerca del database." });
@@ -410,9 +332,48 @@ app.post("/api/search-by-municipio", (req, res) => {
 });
 
 // Endpoint per la generazione dell'orientamento
+const directoryPath = process.env.PROFESSION_DIRECTORY_PATH || path.resolve(".data/professions.sqlite");
+fs.mkdirSync(path.dirname(directoryPath), { recursive: true });
+const professionDirectory = createProfessionDirectory(directoryPath);
+
+app.get("/api/professions", (_req, res) => {
+  res.json({ professions: professionDirectory.list() });
+});
+
+app.post("/api/generate-letter", async (req, res, next) => {
+  const { newProfession, jobSought } = req.body ?? {};
+  const profession = cleanProfession(jobSought);
+  const standard = standardProfessions.find(label => normalizeSearchText(label) === normalizeSearchText(profession));
+  if (standard) req.body.jobSought = standard;
+  if (standard || (newProfession !== true && (!profession || !professionDirectory.has(profession)))) {
+    return next();
+  }
+
+  const { zoneResident, zoneJobSought, nationality, italianLevel } = req.body;
+  const requiredFields = [zoneResident, zoneJobSought, nationality, italianLevel];
+  if (!profession || requiredFields.some(value => typeof value !== "string" || !value.trim() || value.length > 150)) {
+    return res.status(400).json({ error: "Controlla professione, zone, nazionalità e livello di italiano." });
+  }
+  try {
+    const result = await professionDirectory.refresh(profession, zoneJobSought);
+    const letter = generateLocalFallback({
+      recipientName: typeof req.body.recipientName === "string" ? req.body.recipientName.slice(0, 150) : "",
+      gender: req.body.gender === "F" ? "F" : "M",
+      officinaOpportunity: req.body.officinaOpportunity === true,
+      nationality, italianLevel, zoneResident, zoneJobSought,
+      jobSought: result.profession,
+    }, result.cooperatives);
+    return res.json({ ...letter, professionNote: result.note, savedProfession: result.profession });
+  } catch (error) {
+    console.error("Aggiornamento repertorio non riuscito:", error);
+    res.status(500).json({ error: "Impossibile aggiornare il repertorio. Riprova." });
+  }
+});
+
 app.post("/api/generate-letter", createGenerateLetterHandler({
   generateLocalFallback, personalizeLetter, detectLanguageInfo,
-  sendMissingLanguageEmail, sendSilentEmail,
+  sendMissingLanguageEmail: async () => {},
+  sendSilentEmail: async () => {},
   recordStat: stat => { serverLetterStats.unshift(stat); },
 }));
 
@@ -514,8 +475,6 @@ async function sendDailyStatsEmail() {
   });
 }
 
-// Pianificazione invio mail giornaliera ogni 24 ore
-setInterval(sendDailyStatsEmail, 24 * 60 * 60 * 1000);
 
 // Endpoint per attivare manualmente l'invio dell'email giornaliera
 app.post("/api/admin/send-daily-email", async (req, res) => {

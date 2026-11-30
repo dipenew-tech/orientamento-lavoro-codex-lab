@@ -3,6 +3,7 @@ import { UserFormInputs, GeneratedLetter } from "./types";
 import LetterEditor from "./components/LetterEditor";
 import AdminStatsModal from "./components/AdminStatsModal";
 import { saveLetterStat } from "./lib/statsStore";
+import { standardProfessions } from "./lib/professionOptions";
 import { generateLocalFallback } from "./lib/fallbackGenerator";
 import { 
   Heart, 
@@ -249,16 +250,29 @@ export default function App() {
     officinaOpportunity: false
   });
 
-  // Custom "Other" job field
-  const [isOtherJob, setIsOtherJob] = useState(false);
+  // New profession
+  const [isNewProfession, setIsNewProfession] = useState(false);
   const [customJob, setCustomJob] = useState("");
+  const [savedProfessions, setSavedProfessions] = useState<string[]>([]);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/professions", { signal: controller.signal })
+      .then(response => response.ok ? response.json() : null)
+      .then(data => {
+        if (Array.isArray(data?.professions)) {
+          setSavedProfessions(previous => [...new Set([...previous, ...data.professions])]);
+        }
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
 
   // Custom "Other" nationality field
   const [isOtherNationality, setIsOtherNationality] = useState(false);
   const [customNationality, setCustomNationality] = useState("");
 
-  // Modal notice state when "Altro" is selected
-  const [noticeModal, setNoticeModal] = useState<"nationality" | "job" | null>(null);
+  // Notice for a custom nationality
+  const [noticeModal, setNoticeModal] = useState<"nationality" | null>(null);
 
   // Graphic theme selection state
   const [currentTheme, setCurrentTheme] = useState<ThemeOption>("classic");
@@ -296,7 +310,7 @@ export default function App() {
     // Tiny delay to make it feel professional
     setTimeout(() => {
       try {
-        const job = isOtherJob ? customJob : formData.jobSought;
+        const job = isNewProfession ? customJob.trim() : formData.jobSought;
         const nat = isOtherNationality ? (customNationality ? `Altro: ${customNationality}` : "Altro") : formData.nationality;
         const fallbackData = generateLocalFallback({
           ...formData,
@@ -337,7 +351,7 @@ export default function App() {
     setStep("loading");
     setLoadingMsgIndex(0);
 
-    const job = isOtherJob ? customJob : formData.jobSought;
+    const job = isNewProfession ? customJob.trim() : formData.jobSought;
     const nat = isOtherNationality ? (customNationality ? `Altro: ${customNationality}` : "Altro") : formData.nationality;
 
     if (!nat || (isOtherNationality && !customNationality) || !job || !formData.zoneResident || !formData.zoneJobSought) {
@@ -350,7 +364,8 @@ export default function App() {
       const payload = {
         ...formData,
         nationality: nat,
-        jobSought: job
+        jobSought: job,
+        newProfession: isNewProfession
       };
 
       console.log("Requesting letter generation from server...");
@@ -367,7 +382,14 @@ export default function App() {
         throw new Error(errorData.error || "Impossibile generare la lettera online.");
       }
 
-      const data: GeneratedLetter = await response.json();
+      const data: GeneratedLetter & { savedProfession?: string } = await response.json();
+      if (data.savedProfession) {
+        const profession = data.savedProfession;
+        setSavedProfessions(previous => [...new Set([...previous, profession])]
+          .sort((a, b) => a.localeCompare(b, "it")));
+        setIsNewProfession(false);
+        handleInputChange("jobSought", profession);
+      }
 
       // Save stat record locally as well
       saveLetterStat({
@@ -389,6 +411,12 @@ export default function App() {
       setGeneratedLetter(data);
       setStep("result");
     } catch (err: any) {
+      if (isNewProfession || savedProfessions.includes(job)) {
+        setError(err instanceof SyntaxError ? "Il servizio del repertorio dinamico non è disponibile." :
+          err.message || "Impossibile aggiornare il repertorio. Riprova.");
+        setStep("form");
+        return;
+      }
       console.warn("Live generation failed or quota exceeded. Activating local database fallback...", err);
       // Auto fallback to local generator on any error
       handleLocalFallback(err.message || "Errore sconosciuto durante la generazione della lettera online.");
@@ -406,7 +434,7 @@ export default function App() {
       zoneJobSought: "",
       officinaOpportunity: false
     });
-    setIsOtherJob(false);
+    setIsNewProfession(false);
     setCustomJob("");
     setIsOtherNationality(false);
     setCustomNationality("");
@@ -597,52 +625,42 @@ export default function App() {
                       </h3>
 
                       <div>
-                        <label className={`block text-xs mb-1 ${t.labelColor}`}>Seleziona Professione *</label>
+                        <label htmlFor="jobSought" className={`block text-xs mb-1 ${t.labelColor}`}>Seleziona Professione *</label>
                         <select
-                          value={isOtherJob ? "Altro" : formData.jobSought}
+                          id="jobSought"
+                          value={isNewProfession ? "__new_profession__" : formData.jobSought}
                           onChange={(e) => {
                             const val = e.target.value;
-                            if (val === "Altro") {
-                              setIsOtherJob(true);
+                            if (val === "__new_profession__") {
+                              setIsNewProfession(true);
                               handleInputChange("jobSought", "");
                             } else {
-                              setIsOtherJob(false);
+                              setIsNewProfession(false);
                               handleInputChange("jobSought", val);
                             }
                           }}
                           className={`w-full px-3 py-2 ${t.inputBg} border ${t.inputBorder} ${t.inputFocus} rounded-xl focus:outline-none text-xs font-medium`}
                         >
                           <option value="">-- Seleziona un ruolo --</option>
-                          <option value="Badante (assistenza anziani)">Badante (assistenza anziani)</option>
-                          <option value="Colf/pulizie (servizi domestici)">Colf/pulizie (servizi domestici)</option>
-                          <option value="Facchino/magazziniere">Facchino/magazziniere</option>
-                          <option value="Lavapiatti/aiuto cucina">Lavapiatti/aiuto cucina</option>
-                          <option value="Pizzaiolo">Pizzaiolo</option>
-                          <option value="Cuoco">Cuoco</option>
-                          <option value="Muratore/Operaio edile">Muratore/Operaio edile</option>
-                          <option value="Custode/portiere">Custode/portiere</option>
-                          <option value="Cameriere/barista">Cameriere/barista</option>
-                          <option value="Giardiniere">Giardiniere</option>
-                          <option value="Segreteria (assistenza d'ufficio/reception)">Segreteria (assistenza d'ufficio/reception)</option>
-                          <option value="Autista (conducente/fattorino)">Autista (conducente/fattorino)</option>
-                          <option value="Altro">Altro</option>
+                          {[...standardProfessions, ...savedProfessions].map(profession => (
+                            <option key={profession} value={profession}>{profession}</option>
+                          ))}
+                          <option value="__new_profession__">Nuova professione</option>
                         </select>
                       </div>
 
-                      {isOtherJob && (
+                      {isNewProfession && (
                         <div>
-                          <label className={`block text-xs mb-1 ${t.labelColor}`}>Specifica altro lavoro *</label>
+                          <label htmlFor="customJob" className={`block text-xs mb-1 ${t.labelColor}`}>Nome della professione *</label>
                           <input
                             type="text"
                             required
-                            placeholder="Es: Idraulico, Autista, Parrucchiere..."
+                            id="customJob"
+                            minLength={2}
+                            maxLength={80}
+                            placeholder="Es. Idraulico"
                             value={customJob}
                             onChange={(e) => setCustomJob(e.target.value)}
-                            onBlur={() => {
-                              if (customJob.trim().length > 0) {
-                                setNoticeModal("job");
-                              }
-                            }}
                             className={`w-full px-3 py-2 ${t.inputBg} border ${t.inputBorder} ${t.inputFocus} rounded-xl focus:outline-none text-xs font-medium`}
                           />
                         </div>
@@ -710,7 +728,7 @@ export default function App() {
                         type="submit"
                         className={`w-full px-6 py-3 rounded-xl font-bold transition-all flex items-center justify-center gap-2 group cursor-pointer text-sm ${t.accentBtn}`}
                       >
-                        Genera Lettera
+                        {isNewProfession ? "Aggiorna repertorio e genera lettera" : "Genera Lettera"}
                         <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-all" />
                       </button>
                     </div>
@@ -747,7 +765,7 @@ export default function App() {
 
             <div className="space-y-1">
               <h3 className="font-bold text-lg">Generazione in corso...</h3>
-              <p className="text-xs opacity-60 font-mono tracking-wider uppercase">Inizializzazione Servizio AI</p>
+              <p className="text-xs opacity-60 font-mono tracking-wider uppercase">{isNewProfession ? "Ricerca nelle fonti ufficiali" : "Preparazione lettera"}</p>
             </div>
 
             <div className={`w-full ${t.cardBg} ${t.cardBorder} border rounded-2xl p-4 shadow-sm min-h-[80px] flex items-center justify-center`}>
@@ -813,8 +831,7 @@ export default function App() {
                 <X className="w-5 h-5" />
               </button>
 
-              {noticeModal === "nationality" ? (
-                <>
+              <>
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 border border-amber-200/60">
                       <Globe className="w-5 h-5" />
@@ -831,47 +848,11 @@ export default function App() {
                     <p className="flex items-start gap-2">
                       <span className="font-bold text-amber-800 shrink-0">•</span>
                       <span>
-                        È stata predisposta una <strong>segnalazione automatica via e-mail all'amministratore dell'applicazione</strong> per richiedere l'aggiunta di questa lingua al database dell'applicazione.
-                      </span>
-                    </p>
-                    <p className="flex items-start gap-2">
-                      <span className="font-bold text-amber-800 shrink-0">•</span>
-                      <span>
                         Nel frattempo, la lettera informativa verrà <strong>tradotta automaticamente in Inglese</strong> per permettere comunque un orientamento efficace all'utente.
                       </span>
                     </p>
                   </div>
-                </>
-              ) : (
-                <>
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0 border border-blue-200/60">
-                      <Briefcase className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-neutral-900 text-base">Informativa Professione Personalizzata</h3>
-                      <p className="text-xs text-blue-700 font-medium">
-                        {customJob ? `Ruolo inserito: "${customJob}"` : "Ruolo non presente nelle professioni standard"}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="bg-blue-50/50 border border-blue-200/50 rounded-xl p-4 space-y-2.5 text-xs text-neutral-700 leading-relaxed">
-                    <p className="flex items-start gap-2">
-                      <span className="font-bold text-blue-800 shrink-0">•</span>
-                      <span>
-                        È stata inviata una <strong>richiesta via e-mail all'amministratore dell'applicazione</strong> per valutare l'inserimento di questa professione e delle relative cooperative specifiche.
-                      </span>
-                    </p>
-                    <p className="flex items-start gap-2">
-                      <span className="font-bold text-blue-800 shrink-0">•</span>
-                      <span>
-                        Nel frattempo, verranno fornite nella lettera le <strong>indicazioni orientative generali</strong>, i Centri per l'Impiego, COL e i contatti territoriali utili per la ricerca.
-                      </span>
-                    </p>
-                  </div>
-                </>
-              )}
+              </>
 
               <div className="pt-2 flex justify-end">
                 <button

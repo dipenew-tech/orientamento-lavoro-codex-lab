@@ -55,3 +55,9 @@ Copia `.env.example` in `.env` e configura i seguenti valori opzionali:
 - `GEMINI_API_KEY`: Per abilitare la generazione avanzata con Gemini AI (in assenza della chiave, è attivo il motore fallback locale con database territoriale completo).
 - `SMTP_USER` / `GMAIL_USER`: Indirizzo email mittente per notifiche e statistiche.
 - `SMTP_PASS` / `GMAIL_APP_PASSWORD`: Password per le app di Google a 16 caratteri per l'invio delle e-mail.
+
+### Nuova professione
+
+Seleziona **Nuova professione**, inserisci il ruolo e premi **Aggiorna repertorio e genera lettera**. La voce viene aggiunta all'elenco condiviso e la lettera si apre con i riferimenti disponibili. La ricerca usa gli annunci pubblici nelle pagine di Roma di Randstad e Manpower. Dà priorità alle corrispondenze con la zona nel titolo e usa Roma come perimetro più ampio. Copre gli annunci presenti nelle pagine consultate e segnala quando una fonte è indisponibile. I link ufficiali sono inclusi nella lettera Word. La ricerca non richiede API a pagamento o credenziali e l'invio di email dell'app è disattivato.
+
+La funzione richiede il server Node.js dell'app. Con Node.js 22.13 o successivo, esegui `npm run build` e `NODE_ENV=production npm start`. Per conservare l'elenco ai riavvii, usa una directory scrivibile e persistente per il database SQLite. Il file predefinito è `.data/professions.sqlite` e il percorso si può impostare tramite `PROFESSION_DIRECTORY_PATH`. Una pubblicazione solo statica non può aggiornare il repertorio condiviso.

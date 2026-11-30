@@ -79,7 +79,36 @@ export default function AdminStatsModal({ isOpen, onClose, accentBtnClass }: Adm
     setStatsRecords(records);
   };
 
+  const [dynamicDirectoryResults, setDynamicDirectoryResults] = useState<DatabaseSearchResult[]>([]);
+  useEffect(() => {
+    setDynamicDirectoryResults([]);
+    if (!isOpen || !isAuthenticated || activeTab !== "database") return;
+    const controller = new AbortController();
+    const request = setTimeout(async () => {
+      try {
+        const response = await fetch("/api/search-database", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: dbSearchQuery, category: dbCategoryFilter, municipio: dbMunicipioFilter }),
+          signal: controller.signal,
+        });
+        const data = response.ok ? await response.json() : null;
+        if (Array.isArray(data?.dynamicResults)) setDynamicDirectoryResults(data.dynamicResults);
+      } catch {
+        // The bundled directory remains available with a static or offline client.
+      }
+    }, 200);
+    return () => {
+      clearTimeout(request);
+      controller.abort();
+    };
+  }, [isOpen, isAuthenticated, activeTab, dbSearchQuery, dbCategoryFilter, dbMunicipioFilter]);
+
   if (!isOpen) return null;
+  const directoryResults = activeTab === "database" ? [
+    ...searchLocalDatabase(dbSearchQuery, dbCategoryFilter, dbMunicipioFilter),
+    ...dynamicDirectoryResults,
+  ] : [];
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -718,14 +747,14 @@ export default function AdminStatsModal({ isOpen, onClose, accentBtnClass }: Adm
                     <div>
                       <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                         <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                        Banca Dati Territoriale Roma & Ostia — 100% Verificata
+                        Banca dati territoriale di Roma e Ostia
                       </h3>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
-                        Verifica e ricerca immediata per Ufficio, Indirizzo e Telefono.
+                        Cerca per struttura, professione, indirizzo o telefono.
                       </p>
                     </div>
                     <span className="text-xs font-semibold px-3 py-1 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 rounded-full border border-emerald-300 dark:border-emerald-800">
-                      {searchLocalDatabase(dbSearchQuery, dbCategoryFilter, dbMunicipioFilter).length} Strutture Trovate
+                      {directoryResults.length} Strutture Trovate
                     </span>
                   </div>
 
@@ -735,7 +764,7 @@ export default function AdminStatsModal({ isOpen, onClose, accentBtnClass }: Adm
                       <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
                       <input
                         type="text"
-                        placeholder="Cerca ufficio, indirizzo, telefono..."
+                        placeholder="Cerca struttura, professione, indirizzo..."
                         value={dbSearchQuery}
                         onChange={(e) => setDbSearchQuery(e.target.value)}
                         className="w-full pl-9 pr-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"
@@ -785,11 +814,16 @@ export default function AdminStatsModal({ isOpen, onClose, accentBtnClass }: Adm
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                        {searchLocalDatabase(dbSearchQuery, dbCategoryFilter, dbMunicipioFilter).map((item, idx) => (
+                        {directoryResults.map((item, idx) => (
                           <tr key={idx} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50 transition-colors">
                             <td className="py-2.5 px-3">
                               <span className="font-bold text-slate-900 dark:text-slate-100 block">{item.name}</span>
                               <span className="text-[11px] text-slate-500 line-clamp-1">{item.description}</span>
+                              {item.sourceUrl && item.checkedAt && (
+                                <a href={item.sourceUrl} target="_blank" rel="noreferrer" className="block underline text-blue-600">
+                                  Fonte ufficiale · {new Date(item.checkedAt).toLocaleDateString("it-IT")}
+                                </a>
+                              )}
                             </td>
                             <td className="py-2.5 px-3 whitespace-nowrap">
                               <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${

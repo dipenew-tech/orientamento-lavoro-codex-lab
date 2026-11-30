@@ -5,6 +5,7 @@ export interface Cooperative {
   hours: string;
   description: string;
   email?: string;
+  sourceUrl?: string;
   translatedName?: string;
   translatedDescription?: string;
 }
@@ -59,6 +60,7 @@ export interface GeneratedLetter {
   municipiResults?: MunicipioSearchResult[];
   isAltroFailed?: boolean;
   unsupportedJob?: string;
+  professionNote?: string;
 }
 
 export interface MunicipioSearchResult {
