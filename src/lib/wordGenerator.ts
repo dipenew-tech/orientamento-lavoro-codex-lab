@@ -1,4 +1,4 @@
-import { Document, Paragraph, TextRun, Packer, AlignmentType, PageBreak } from "docx";
+import { Document, Paragraph, TextRun, Packer, AlignmentType, PageBreak, ExternalHyperlink } from "docx";
 import { GeneratedLetter } from "../types";
 
 /**
@@ -593,6 +593,7 @@ export function generateWordDocument(letter: GeneratedLetter): Promise<Blob> {
 
   // 3. Curriculum & job search paragraphs (Point 1 and Point 2)
   addFormattedParagraphs(children, letter.italianLetter.cooperativesIntro);
+  if (letter.professionNote) addFormattedParagraphs(children, letter.professionNote);
 
   // 4. Public Offices CPI, COL & Portafuturo (Point 3, Point 4, and Point 5)
   addFormattedParagraphs(children, letter.italianLetter.publicOfficesIntro);
@@ -681,14 +682,14 @@ export function generateWordDocument(letter: GeneratedLetter): Promise<Blob> {
     );
   }
 
-  // SECTION A: COOPERATIVES (10 COOPERATIVES REQUIRED)
+  // SECTION A: COOPERATIVES AND AGENCIES
   if (!isAltro) {
     children.push(
       new Paragraph({
         spacing: { before: 200, after: 150 },
         children: [
           new TextRun({
-            text: "A. COOPERATIVE E STRUTTURE DI SELEZIONE CONSIGLIATE (DIECI)",
+            text: "A. COOPERATIVE E AGENZIE PER IL LAVORO",
             bold: true,
             size: 20,
             color: "1D4ED8", // Dark Blue
@@ -720,18 +721,27 @@ export function generateWordDocument(letter: GeneratedLetter): Promise<Blob> {
           spacing: { before: 80, after: 80 },
           children: [
             new TextRun({ text: `${index + 1}. ${coop.name}`, bold: true, color: "143642", font: "Arial", size: 20 }),
-            new TextRun({ text: `\n   • Indirizzo: `, bold: true, font: "Arial", size: 18 }),
-            new TextRun({ text: coop.address, font: "Arial", size: 18 }),
-            new TextRun({ text: `\n   • Telefono: `, bold: true, font: "Arial", size: 18 }),
-            new TextRun({ text: coop.phone, font: "Arial", size: 18 }),
-            new TextRun({ text: `\n   • Orari: `, bold: true, font: "Arial", size: 18 }),
-            new TextRun({ text: coop.hours, font: "Arial", size: 18 }),
+            ...(coop.address ? [
+              new TextRun({ text: `\n   • Indirizzo: `, bold: true, font: "Arial", size: 18 }),
+              new TextRun({ text: coop.address, font: "Arial", size: 18 }),
+              new TextRun({ text: `\n   • Telefono: `, bold: true, font: "Arial", size: 18 }),
+              new TextRun({ text: coop.phone, font: "Arial", size: 18 }),
+              new TextRun({ text: `\n   • Orari: `, bold: true, font: "Arial", size: 18 }),
+              new TextRun({ text: coop.hours, font: "Arial", size: 18 }),
+            ] : []),
             ...(coop.email ? [
               new TextRun({ text: `\n   • Email: `, bold: true, font: "Arial", size: 18 }),
               new TextRun({ text: coop.email, font: "Arial", size: 18 })
             ] : []),
             new TextRun({ text: `\n   • Attività: `, bold: true, font: "Arial", size: 18 }),
             new TextRun({ text: coop.description, font: "Arial", italics: true, size: 18 }),
+            ...(coop.sourceUrl ? [
+              new TextRun({ break: 1 }),
+              new ExternalHyperlink({
+                link: coop.sourceUrl,
+                children: [new TextRun({ text: coop.sourceUrl, style: "Hyperlink", size: 18 })],
+              }),
+            ] : []),
           ],
         })
       );
@@ -1056,7 +1066,7 @@ export function generateWordDocument(letter: GeneratedLetter): Promise<Blob> {
           spacing: { before: 200, after: 150 },
           children: [
             new TextRun({
-              text: getDocLabel("A", letter.translationLanguage).toUpperCase(),
+              text: getDocLabel("A", letter.translationLanguage).replace(/ \([^)]*\)$/, "").toUpperCase(),
               bold: true,
               size: 20,
               color: "1D4ED8", // Dark Blue
@@ -1073,18 +1083,27 @@ export function generateWordDocument(letter: GeneratedLetter): Promise<Blob> {
             spacing: { before: 80, after: 80 },
             children: [
               new TextRun({ text: `${index + 1}. ${coop.translatedName || coop.name}`, bold: true, color: "143642", font: "Arial", size: 20 }),
-              new TextRun({ text: `\n   • ${getDocLabel("Address", letter.translationLanguage)}: `, bold: true, font: "Arial", size: 18 }),
-              new TextRun({ text: coop.address, font: "Arial", size: 18 }),
-              new TextRun({ text: `\n   • ${getDocLabel("Phone", letter.translationLanguage)}: `, bold: true, font: "Arial", size: 18 }),
-              new TextRun({ text: coop.phone, font: "Arial", size: 18 }),
-              new TextRun({ text: `\n   • ${getDocLabel("Hours", letter.translationLanguage)}: `, bold: true, font: "Arial", size: 18 }),
-              new TextRun({ text: coop.hours, font: "Arial", size: 18 }),
+              ...(coop.address ? [
+                new TextRun({ text: `\n   • ${getDocLabel("Address", letter.translationLanguage)}: `, bold: true, font: "Arial", size: 18 }),
+                new TextRun({ text: coop.address, font: "Arial", size: 18 }),
+                new TextRun({ text: `\n   • ${getDocLabel("Phone", letter.translationLanguage)}: `, bold: true, font: "Arial", size: 18 }),
+                new TextRun({ text: coop.phone, font: "Arial", size: 18 }),
+                new TextRun({ text: `\n   • ${getDocLabel("Hours", letter.translationLanguage)}: `, bold: true, font: "Arial", size: 18 }),
+                new TextRun({ text: coop.hours, font: "Arial", size: 18 }),
+              ] : []),
               ...(coop.email ? [
                 new TextRun({ text: `\n   • Email: `, bold: true, font: "Arial", size: 18 }),
                 new TextRun({ text: coop.email, font: "Arial", size: 18 })
               ] : []),
               new TextRun({ text: `\n   • ${getDocLabel("Activity", letter.translationLanguage)}: `, bold: true, font: "Arial", size: 18 }),
               new TextRun({ text: coop.translatedDescription || coop.description, font: "Arial", italics: true, size: 18 }),
+              ...(coop.sourceUrl ? [
+                new TextRun({ break: 1 }),
+                new ExternalHyperlink({
+                  link: coop.sourceUrl,
+                  children: [new TextRun({ text: coop.sourceUrl, style: "Hyperlink", size: 18 })],
+                }),
+              ] : []),
             ],
           })
         );

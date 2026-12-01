@@ -26,7 +26,7 @@ export function createGenerateLetterHandler(dependencies: {
       const langInfo = detectLanguageInfo(nationality);
 
       if (langInfo.isMissing) {
-        console.log(`[LINGUA MANCANTE] Lingua per nazionalità "${nationality}" non censita. Uso Inglese ed invio email a dipenew@gmail.com.`);
+        console.log(`[LINGUA MANCANTE] Lingua per nazionalità "${nationality}" non censita. Uso Inglese.`);
         sendMissingLanguageEmail(nationality).catch(err => {
           console.error("Error sending missing language email in background:", err);
         });
@@ -56,7 +56,7 @@ export function createGenerateLetterHandler(dependencies: {
 
       if (!isCore) {
         console.log(`[ALTRO] Ricevuta richiesta per la professione: "${jobSought}"`);
-        // Invia l'email silenziosa in background (non bloccante) per segnalare la nuova professione
+        // Optional notification for legacy clients.
         sendSilentEmail(jobSought).catch(err => {
           console.error("Error sending silent email in background:", err);
         });

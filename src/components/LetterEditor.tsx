@@ -804,22 +804,28 @@ export default function LetterEditor({ initialLetter, onReset }: LetterEditorPro
                       </div>
                     )}
 
-                    {/* Section A: Cooperatives (10 entries) */}
+                    {letter.professionNote && <p role="status" className="text-xs text-neutral-700">{letter.professionNote}</p>}
+                    {/* Section A: Cooperatives */}
                     {!isAltro && (
                       <div className="space-y-4">
                         <h3 className="text-xs font-bold text-blue-700 uppercase tracking-wider border-b border-neutral-100 pb-1 print-section-title">
-                          A. Cooperative e Strutture di Selezione Consigliate (Dieci)
+                          A. Cooperative e agenzie per il lavoro
                         </h3>
                         <div className="space-y-3">
                           {letter.cooperatives.map((coop, index) => (
                             <div key={index} className="print-card print-avoid-break text-xs sm:text-[13px] pl-4 border-l-2 border-neutral-300 space-y-1 py-1">
                               <p className="font-semibold text-neutral-900">{index + 1}. {coop.name}</p>
-                              <p className="text-neutral-700 leading-normal"><span className="font-medium text-neutral-500">Indirizzo:</span> {coop.address}</p>
-                              <p className="text-neutral-700 leading-normal">
-                                <span className="font-medium text-neutral-500">Telefono:</span> {coop.phone} &nbsp;|&nbsp; <span className="font-medium text-neutral-500">Orari:</span> {coop.hours}
-                                {coop.email && <> &nbsp;|&nbsp; <span className="font-medium text-neutral-500">Email:</span> {coop.email}</>}
-                              </p>
+                              {coop.address && (
+                                <>
+                                  <p className="text-neutral-700 leading-normal"><span className="font-medium text-neutral-500">Indirizzo:</span> {coop.address}</p>
+                                  <p className="text-neutral-700 leading-normal">
+                                    <span className="font-medium text-neutral-500">Telefono:</span> {coop.phone} &nbsp;|&nbsp; <span className="font-medium text-neutral-500">Orari:</span> {coop.hours}
+                                    {coop.email && <> &nbsp;|&nbsp; <span className="font-medium text-neutral-500">Email:</span> {coop.email}</>}
+                                  </p>
+                                </>
+                              )}
                               <p className="text-neutral-600 italic text-[11px] sm:text-xs leading-relaxed pt-0.5">{coop.description}</p>
+                              {coop.sourceUrl && <a className="text-blue-700 underline break-all" href={coop.sourceUrl} target="_blank" rel="noreferrer">{coop.sourceUrl}</a>}
                             </div>
                           ))}
                         </div>
@@ -985,18 +991,23 @@ export default function LetterEditor({ initialLetter, onReset }: LetterEditorPro
                         {!isAltro && (
                           <div className="space-y-4">
                             <h3 className="text-xs font-bold text-blue-700 uppercase tracking-wider border-b border-neutral-100 pb-1 print-section-title">
-                              {getLabel("A", letter.translationLanguage)}
+                              {getLabel("A", letter.translationLanguage).replace(/ \([^)]*\)$/, "")}
                             </h3>
                             <div className="space-y-3">
                               {letter.cooperatives.map((coop, index) => (
                                 <div key={index} className="print-card print-avoid-break text-xs sm:text-[13px] pl-4 border-l-2 border-neutral-300 space-y-1 py-1">
                                   <p className="font-semibold text-neutral-900">{index + 1}. {coop.translatedName || coop.name}</p>
-                                  <p className="text-neutral-700 leading-normal"><span className="font-medium text-neutral-500">{getLabel("Address", letter.translationLanguage)}:</span> {coop.address}</p>
-                                  <p className="text-neutral-700 leading-normal">
-                                    <span className="font-medium text-neutral-500">{getLabel("Phone", letter.translationLanguage)}:</span> {coop.phone} &nbsp;|&nbsp; <span className="font-medium text-neutral-500">{getLabel("Hours", letter.translationLanguage)}:</span> {coop.hours}
-                                    {coop.email && <> &nbsp;|&nbsp; <span className="font-medium text-neutral-500">Email:</span> {coop.email}</>}
-                                  </p>
+                                  {coop.address && (
+                                    <>
+                                      <p className="text-neutral-700 leading-normal"><span className="font-medium text-neutral-500">{getLabel("Address", letter.translationLanguage)}:</span> {coop.address}</p>
+                                      <p className="text-neutral-700 leading-normal">
+                                        <span className="font-medium text-neutral-500">{getLabel("Phone", letter.translationLanguage)}:</span> {coop.phone} &nbsp;|&nbsp; <span className="font-medium text-neutral-500">{getLabel("Hours", letter.translationLanguage)}:</span> {coop.hours}
+                                        {coop.email && <> &nbsp;|&nbsp; <span className="font-medium text-neutral-500">Email:</span> {coop.email}</>}
+                                      </p>
+                                    </>
+                                  )}
                                   <p className="text-neutral-600 italic text-[11px] sm:text-xs leading-relaxed pt-0.5">{coop.translatedDescription || coop.description}</p>
+                                  {coop.sourceUrl && <a className="text-blue-700 underline break-all" href={coop.sourceUrl} target="_blank" rel="noreferrer">{coop.sourceUrl}</a>}
                                 </div>
                               ))}
                             </div>

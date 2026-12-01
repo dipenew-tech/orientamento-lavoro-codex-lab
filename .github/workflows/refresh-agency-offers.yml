@@ -1,0 +1,44 @@
+name: Aggiorna annunci ufficiali
+
+on:
+  push:
+    branches: [codex/nuova-professione]
+    paths:
+      - .github/workflows/refresh-agency-offers.yml
+      - scripts/refreshOffers.ts
+      - server/professionResearch.ts
+  schedule:
+    - cron: "23 */4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: caritas-offers
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - uses: actions/checkout@v4
+        with:
+          ref: caritas-offers
+          path: published-offers
+      - run: node --import tsx scripts/refreshOffers.ts published-offers/offers.json
+      - working-directory: published-offers
+        run: |
+          git add offers.json
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name=github-actions -c user.email=github-actions@github.com commit -m "Update official agency offers"
+          git push origin HEAD:refs/heads/caritas-offers
