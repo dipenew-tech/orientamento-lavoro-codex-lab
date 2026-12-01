@@ -257,14 +257,20 @@ export default function App() {
   const indeedProfession = isNewProfession ? customJob.trim() : getJobSearchTerms(formData.jobSought)[0];
   const indeedArea = formData.zoneJobSought.trim() || "Roma";
   const indeedUrl = indeedProfession ? getIndeedSearchLink(indeedProfession, indeedArea) : "";
-  const indeedBox = indeedUrl && (
+  const indeedBox = (
     <aside className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-950">
       <p className="font-semibold">Posizioni aperte su Indeed</p>
-      <p className="mt-1 text-xs">{indeedProfession} · {indeedArea}</p>
-      <a href={indeedUrl} target="_blank" rel="noopener noreferrer"
-        className="mt-2 inline-block font-semibold text-blue-800 underline">
-        Cerca su Indeed <span className="sr-only">(si apre in una nuova scheda)</span>
-      </a>
+      {indeedUrl ? (
+        <>
+          <p className="mt-1 text-xs">{indeedProfession} · {indeedArea}</p>
+          <a href={indeedUrl} target="_blank" rel="noopener noreferrer"
+            className="mt-2 inline-block font-semibold text-blue-800 underline">
+            Cerca su Indeed <span className="sr-only">(si apre in una nuova scheda)</span>
+          </a>
+        </>
+      ) : (
+        <p className="mt-1 text-xs">Scegli una professione o inseriscine una nuova per aprire la ricerca.</p>
+      )}
     </aside>
   );
   const [savedProfessions, setSavedProfessions] = useState<string[]>([]);
@@ -680,6 +686,8 @@ export default function App() {
                         </div>
                       )}
 
+                      {indeedBox}
+
                       {/* Checkbox Opportunità Officina */}
                       <div className={`mt-2 flex items-start gap-2.5 ${t.officinaBoxBg} p-3 rounded-xl border ${t.officinaBoxBorder}`}>
                         <input
@@ -735,8 +743,6 @@ export default function App() {
                         <p className="text-[10px] opacity-60 mt-0.5">Identifica le cooperative più vicine a quel territorio.</p>
                       </div>
                     </div>
-
-                    {indeedBox}
 
                     {/* Submit Button inside Col 3 / bottom desktop layout */}
                     <div className="pt-2">
