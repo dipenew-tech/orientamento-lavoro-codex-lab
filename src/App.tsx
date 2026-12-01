@@ -52,8 +52,6 @@ const THEMES: Record<ThemeOption, {
   bannerBg: string;
   bannerBorder: string;
   bannerTitleText: string;
-  officinaBoxBg: string;
-  officinaBoxBorder: string;
   labelColor: string;
   sectionTitleColor: string;
 }> = {
@@ -80,8 +78,6 @@ const THEMES: Record<ThemeOption, {
     bannerBg: "bg-white",
     bannerBorder: "border-slate-200/80",
     bannerTitleText: "text-slate-900",
-    officinaBoxBg: "bg-blue-50/60",
-    officinaBoxBorder: "border-blue-200/60",
     labelColor: "text-slate-700 font-semibold",
     sectionTitleColor: "text-slate-500 font-semibold",
   },
@@ -108,8 +104,6 @@ const THEMES: Record<ThemeOption, {
     bannerBg: "bg-slate-900 text-slate-100 border-l-4 border-l-amber-500",
     bannerBorder: "border-slate-800",
     bannerTitleText: "text-amber-400 font-serif",
-    officinaBoxBg: "bg-slate-200/80",
-    officinaBoxBorder: "border-slate-300",
     labelColor: "text-slate-800 font-bold",
     sectionTitleColor: "text-slate-600 font-bold",
   },
@@ -136,8 +130,6 @@ const THEMES: Record<ThemeOption, {
     bannerBg: "bg-slate-900/90 text-indigo-100 border-t border-indigo-500/30",
     bannerBorder: "border-indigo-900/60",
     bannerTitleText: "text-transparent bg-clip-text bg-gradient-to-r from-violet-300 to-cyan-300 font-bold",
-    officinaBoxBg: "bg-indigo-950/50",
-    officinaBoxBorder: "border-indigo-800/60 text-indigo-200",
     labelColor: "text-indigo-200 font-medium",
     sectionTitleColor: "text-indigo-400 font-semibold",
   },
@@ -164,8 +156,6 @@ const THEMES: Record<ThemeOption, {
     bannerBg: "bg-amber-50/80 text-amber-950 border-l-4 border-l-[#b91c1c]",
     bannerBorder: "border-amber-200/80",
     bannerTitleText: "text-[#b91c1c] font-bold",
-    officinaBoxBg: "bg-red-50/70",
-    officinaBoxBorder: "border-red-200",
     labelColor: "text-neutral-800 font-semibold",
     sectionTitleColor: "text-red-700 font-bold",
   }
@@ -687,25 +677,6 @@ export default function App() {
                       )}
 
                       {indeedBox}
-
-                      {/* Checkbox Opportunità Officina */}
-                      <div className={`mt-2 flex items-start gap-2.5 ${t.officinaBoxBg} p-3 rounded-xl border ${t.officinaBoxBorder}`}>
-                        <input
-                          type="checkbox"
-                          id="officinaOpportunity"
-                          checked={formData.officinaOpportunity || false}
-                          onChange={(e) => handleInputChange("officinaOpportunity", e.target.checked)}
-                          className="w-4 h-4 mt-0.5 text-blue-700 border-neutral-300 rounded cursor-pointer shrink-0"
-                        />
-                        <div className="space-y-0.5">
-                          <label htmlFor="officinaOpportunity" className={`text-xs font-bold cursor-pointer select-none ${t.labelColor}`}>
-                            opportunità Officina
-                          </label>
-                          <p className="text-[11px] opacity-80 font-medium">
-                            clicca qui se hai candidato la persona ad un'offerta dell'OdO
-                          </p>
-                        </div>
-                      </div>
                     </div>
                   </div>
 
