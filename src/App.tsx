@@ -1,3 +1,4 @@
+import { getIndeedSearchLink, getJobSearchTerms } from "./lib/jobBoardLinks";
 import React, { useState, useEffect } from "react";
 import { UserFormInputs, GeneratedLetter } from "./types";
 import LetterEditor from "./components/LetterEditor";
@@ -253,6 +254,25 @@ export default function App() {
   // New profession
   const [isNewProfession, setIsNewProfession] = useState(false);
   const [customJob, setCustomJob] = useState("");
+  const indeedProfession = isNewProfession ? customJob.trim() : getJobSearchTerms(formData.jobSought)[0];
+  const indeedArea = formData.zoneJobSought.trim() || "Roma";
+  const indeedUrl = indeedProfession ? getIndeedSearchLink(indeedProfession, indeedArea) : "";
+  const indeedBox = (
+    <aside className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-950">
+      <p className="font-semibold">Posizioni aperte su Indeed</p>
+      {indeedUrl ? (
+        <>
+          <p className="mt-1 text-xs">{indeedProfession} · {indeedArea}</p>
+          <a href={indeedUrl} target="_blank" rel="noopener noreferrer"
+            className="mt-2 inline-block font-semibold text-blue-800 underline">
+            Cerca su Indeed <span className="sr-only">(si apre in una nuova scheda)</span>
+          </a>
+        </>
+      ) : (
+        <p className="mt-1 text-xs">Scegli una professione o inseriscine una nuova per aprire la ricerca.</p>
+      )}
+    </aside>
+  );
   const [savedProfessions, setSavedProfessions] = useState<string[]>([]);
   useEffect(() => {
     const controller = new AbortController();
@@ -666,6 +686,8 @@ export default function App() {
                         </div>
                       )}
 
+                      {indeedBox}
+
                       {/* Checkbox Opportunità Officina */}
                       <div className={`mt-2 flex items-start gap-2.5 ${t.officinaBoxBg} p-3 rounded-xl border ${t.officinaBoxBorder}`}>
                         <input
@@ -765,7 +787,7 @@ export default function App() {
 
             <div className="space-y-1">
               <h3 className="font-bold text-lg">Generazione in corso...</h3>
-              <p className="text-xs opacity-60 font-mono tracking-wider uppercase">{isNewProfession ? "Ricerca nelle fonti ufficiali" : "Preparazione lettera"}</p>
+              <p className="text-xs opacity-60 font-mono tracking-wider uppercase">{isNewProfession ? "Ricerca delle agenzie per il lavoro" : "Preparazione lettera"}</p>
             </div>
 
             <div className={`w-full ${t.cardBg} ${t.cardBorder} border rounded-2xl p-4 shadow-sm min-h-[80px] flex items-center justify-center`}>
@@ -778,10 +800,10 @@ export default function App() {
 
         {/* STEP 3: RESULT EDITOR */}
         {step === "result" && generatedLetter && (
-          <LetterEditor
-            initialLetter={generatedLetter}
-            onReset={handleResetAll}
-          />
+          <>
+            <div className="mb-4">{indeedBox}</div>
+            <LetterEditor initialLetter={generatedLetter} onReset={handleResetAll} />
+          </>
         )}
 
         {/* STEP 4: ERROR STATE */}

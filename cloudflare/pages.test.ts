@@ -5,7 +5,7 @@ import { test } from "node:test";
 import pages from "./pages";
 import { generateWordDocument } from "../src/lib/wordGenerator";
 
-test("Pages handler persists a profession through the D1 contract and exports the official link", async t => {
+test("Pages handler persists a profession through D1 and exports the official agency contact", async t => {
   const db = new DatabaseSync(":memory:");
   t.after(() => db.close());
   db.exec(readFileSync(new URL("./schema.sql", import.meta.url), "utf8"));
@@ -39,7 +39,7 @@ test("Pages handler persists a profession through the D1 contract and exports th
   assert.equal(response.status, 200);
   const letter = await response.json();
   assert.equal(letter.savedProfession, "Idraulico");
-  assert.equal(letter.cooperatives[0].sourceUrl, offer);
+  assert.equal(letter.cooperatives[0].sourceUrl, "https://www.randstad.it/trova-filiale/");
   assert.match(letter.professionNote, /temporaneamente/);
   assert.ok((await generateWordDocument(letter)).size > 1000);
 
@@ -47,7 +47,7 @@ test("Pages handler persists a profession through the D1 contract and exports th
   assert.equal(repeated.savedProfession, "Idraulico");
   assert.deepEqual(await (await call("/api/professions")).json(), { professions: ["Idraulico"] });
   const directory = await (await call("/api/search-database", { query: "idraulico" })).json();
-  assert.equal(directory.dynamicResults[0].sourceUrl, offer);
+  assert.equal(directory.dynamicResults[0].sourceUrl, "https://www.randstad.it/trova-filiale/");
   assert.equal((await call("/api/generate-letter", { ...input, jobSought: "Altro" })).status, 400);
   assert.equal((await (await call("/api/admin/send-stats-email", {})).json()).success, false);
 });

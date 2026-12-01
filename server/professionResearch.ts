@@ -4,11 +4,13 @@ import { type DatabaseSearchResult, normalizeSearchText } from "../src/lib/local
 const sources = [
   {
     name: "Randstad Italia",
+    contact: "https://www.randstad.it/trova-filiale/",
     listing: "https://www.randstad.it/offerte-lavoro/re-lazio/ci-roma/",
     offer: /^\/offerte-lavoro\/([^/_]+)_roma_[a-f0-9-]{36}\/$/i,
   },
   {
     name: "Manpower Italia",
+    contact: "https://www.manpower.it/it/chi-siamo/cerca-filiale",
     listing: "https://www.manpower.it/it/trova-lavoro/citta/roma",
     offer: /^\/it\/annuncio-lavoro\/[^/]+\/[^/]+\/([^/]+)\/\d+\/?$/i,
   },
@@ -72,6 +74,18 @@ function matchesProfession(title: string, profession: string): boolean {
     /\b(?:idraulic[oaie]|termoidraulic[oaie])\b/.test(title);
 }
 
+function agencyContact(name: string, profession: string, evidence: Partial<Cooperative> = {}): Cooperative {
+  return {
+    ...evidence,
+    name,
+    address: "",
+    phone: "",
+    hours: "",
+    description: `Agenzia con attività di selezione documentata per ${profession} nell’area di Roma. Usa il sito ufficiale per trovare la filiale e chiedere come candidarti.`,
+    sourceUrl: sources.find(source => source.name === name)?.contact,
+  };
+}
+
 export interface ProfessionRecord {
   label: string;
   agencies: string;
@@ -84,7 +98,10 @@ export function searchProfessionRecords(rows: Iterable<ProfessionRecord>, query:
   const now = new Date();
   const today = romeDate(now);
   for (const { label, agencies, checked_at } of rows) {
-    for (const agency of JSON.parse(String(agencies)) as Cooperative[]) {
+    for (const recorded of JSON.parse(String(agencies)) as Cooperative[]) {
+      const agency = sources.some(source => source.name === recorded.name)
+        ? agencyContact(recorded.name, label, recorded)
+        : recorded;
       if (agency.sourceValidUntil && today > agency.sourceValidUntil) continue;
       if (agency.sourceExpiresAt && now.getTime() > Date.parse(agency.sourceExpiresAt)) continue;
       const searchable = normalizeSearchText(`${label} ${agency.name} ${agency.description}`);
@@ -179,37 +196,19 @@ export function createProfessionRefresh(saveProfession: (
     }
     const agencies = [...byAgency.values()];
     const reviewed = !agencies.length ? recentReviewedOffers(key, new Date(checkedAt)) : [];
-    const cooperatives: Cooperative[] = agencies.map(offer => ({
-      name: offer.agency,
-      address: "",
-      phone: "",
-      hours: "",
-      description: `Annuncio nel repertorio ufficiale per Roma: ${offer.title}. ${publishedMatches.length && published
-        ? `Indice consultato il ${romeDate(published.checkedAt)}. ` : ""}Controlla sul sito sede, disponibilità e condizioni di candidatura.`,
-      sourceUrl: offer.url,
-      ...(publishedMatches.length && published ? {
-        sourceExpiresAt: new Date(published.checkedAt.getTime() + snapshotLifetime).toISOString(),
-      } : {}),
-    }));
+    const cooperatives = agencies.map(offer => agencyContact(offer.agency, label,
+      publishedMatches.length && published
+        ? { sourceExpiresAt: new Date(published.checkedAt.getTime() + snapshotLifetime).toISOString() }
+        : {}));
     for (const offer of reviewed) {
-      cooperatives.push({
-        name: offer.agency,
-        address: "",
-        phone: "",
-        hours: "",
-        description: `Annuncio per Roma e dintorni: ${offer.title}. Verificato sulla fonte ufficiale il 01/12/2026. Controlla se è ancora aperto prima di candidarti.`,
-        sourceUrl: offer.url,
-        sourceValidUntil: offer.validUntil,
-      });
+      cooperatives.push(agencyContact(offer.agency, label, { sourceValidUntil: offer.validUntil }));
     }
     const canonical = await saveProfession(key, label, JSON.stringify(cooperatives), checkedAt, available || cooperatives.length > 0);
     return {
       profession: canonical,
       cooperatives,
       note: [
-        publishedMatches.length ? "Risultati dall’ultimo aggiornamento automatico delle pagine ufficiali. Controlla la disponibilità sul sito dell’agenzia." :
-          reviewed.length ? "La lettera include annunci ufficiali verificati il 01/12/2026. Controlla la disponibilità sul sito dell’agenzia." :
-          cooperatives.length ? "Fonti ufficiali delle agenzie consultate per Roma. La disponibilità delle singole offerte va controllata sul sito." :
+        cooperatives.length ? "Agenzie pertinenti individuate da fonti ufficiali per l’area di Roma." :
           "Nessuna agenzia pertinente verificata nelle fonti disponibili per Roma. La lettera include i riferimenti territoriali generali.",
         incomplete ? "Una o più fonti risultano temporaneamente non consultabili." : "",
       ].filter(Boolean).join(" "),

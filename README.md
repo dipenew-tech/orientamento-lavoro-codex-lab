@@ -58,6 +58,8 @@ Copia `.env.example` in `.env` e configura i seguenti valori opzionali:
 
 ### Nuova professione
 
+Il box **Posizioni aperte su Indeed** è disponibile prima e dopo la generazione della lettera, con professione e zona già impostate. Per le nuove professioni la lettera include solo i riferimenti alle agenzie pertinenti e ai loro canali ufficiali. Gli annunci delle agenzie servono a documentare la pertinenza e non vengono inseriti nella lettera.
+
 Seleziona **Nuova professione**, inserisci il ruolo e premi **Aggiorna repertorio e genera lettera**. La voce viene aggiunta all'elenco condiviso e la lettera si apre con i riferimenti disponibili. La ricerca usa gli annunci pubblici nelle pagine di Roma di Randstad e Manpower. Dà priorità alle corrispondenze con la zona nel titolo e usa Roma come perimetro più ampio. Copre gli annunci presenti nelle pagine consultate e segnala quando una fonte è indisponibile. I link ufficiali sono inclusi nella lettera Word. La ricerca non richiede API a pagamento o credenziali e l'invio di email dell'app è disattivato.
 
 La funzione richiede il server Node.js dell'app. Con Node.js 22.13 o successivo, esegui `npm run build` e `NODE_ENV=production npm start`. Per conservare l'elenco ai riavvii, usa una directory scrivibile e persistente per il database SQLite. Il file predefinito è `.data/professions.sqlite` e il percorso si può impostare tramite `PROFESSION_DIRECTORY_PATH`. Una pubblicazione solo statica non può aggiornare il repertorio condiviso.
