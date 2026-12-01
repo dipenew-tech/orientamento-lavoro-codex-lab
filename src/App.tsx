@@ -247,6 +247,28 @@ export default function App() {
   const indeedProfession = isNewProfession ? customJob.trim() : getJobSearchTerms(formData.jobSought)[0];
   const indeedArea = formData.zoneJobSought.trim() || "Roma";
   const indeedUrl = indeedProfession ? getIndeedSearchLink(indeedProfession, indeedArea) : "";
+  const [agencySearch, setAgencySearch] = useState<{ key: string; links: { name: string; sourceUrl?: string }[]; note: string; pending?: boolean }>();
+  const agencyKey = JSON.stringify([customJob.trim(), indeedArea]);
+  const agencyResult = agencySearch?.key === agencyKey ? agencySearch : undefined;
+
+  async function searchAgencies() {
+    setAgencySearch({ key: agencyKey, links: [], note: "Ricerca agenzie in corso…", pending: true });
+    try {
+      const response = await fetch("/api/search-agencies", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ profession: customJob.trim(), zone: indeedArea }),
+      });
+      if (!response.ok) throw new Error();
+      const { cooperatives, note } = await response.json();
+      setAgencySearch(current => current?.key === agencyKey ? { key: agencyKey, links: cooperatives, note } : current);
+    } catch {
+      setAgencySearch(current => current?.key === agencyKey ? {
+        key: agencyKey, links: [], note: "Ricerca agenzie non disponibile. Riprova.",
+      } : current);
+    }
+  }
+
   const indeedBox = (
     <aside className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-950">
       <p className="font-semibold">Posizioni aperte su Indeed</p>
@@ -446,6 +468,7 @@ export default function App() {
     });
     setIsNewProfession(false);
     setCustomJob("");
+    setAgencySearch(undefined);
     setIsOtherNationality(false);
     setCustomNationality("");
     setGeneratedLetter(null);
@@ -677,6 +700,27 @@ export default function App() {
                       )}
 
                       {indeedBox}
+                      {isNewProfession && (
+                        <aside className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-950">
+                          <button type="button" onClick={searchAgencies}
+                            disabled={customJob.trim().length < 2 || agencyResult?.pending}
+                            className="text-left font-semibold text-emerald-800 underline disabled:text-slate-500 disabled:no-underline">
+                            Cerca agenzie per questa professione
+                          </button>
+                          <div aria-live="polite">
+                            {agencyResult?.note && <p className="mt-1 text-xs">{agencyResult.note}</p>}
+                            {!!agencyResult?.links.length && (
+                              <ul className="mt-2 space-y-1">
+                                {agencyResult.links.map(agency => (
+                                  <li key={agency.name}>
+                                    <a className="underline" href={agency.sourceUrl} target="_blank" rel="noopener noreferrer">{agency.name}</a>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
+                        </aside>
+                      )}
                     </div>
                   </div>
 

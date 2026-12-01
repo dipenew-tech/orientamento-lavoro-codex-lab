@@ -35,6 +35,12 @@ test("Pages handler persists a profession through D1 and exports the official ag
     jobSought: "Idraulico", newProfession: true, recipientName: "Mario Prova", nationality: "Italia",
     italianLevel: "Buono", zoneResident: "Ostia", zoneJobSought: "Ostia",
   };
+  const lookup = await call("/api/search-agencies", { profession: "Idraulico", zone: "Ostia" });
+  assert.equal(lookup.status, 200);
+  assert.equal((await lookup.json()).cooperatives[0].sourceUrl, "https://www.randstad.it/trova-filiale/");
+  assert.deepEqual(await (await call("/api/professions")).json(), { professions: [] });
+  assert.equal((await call("/api/search-agencies", { profession: "", zone: "Ostia" })).status, 400);
+
   const response = await call("/api/generate-letter", input);
   assert.equal(response.status, 200);
   const letter = await response.json();

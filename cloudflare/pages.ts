@@ -1,7 +1,7 @@
 import { generateLocalFallback } from "../src/lib/fallbackGenerator";
 import { normalizeSearchText, searchLocalDatabase } from "../src/lib/localDb";
 import { standardProfessions } from "../src/lib/professionOptions";
-import { cleanProfession, createPagesProfessionRefresh, searchProfessionRecords, type ProfessionRecord } from "../server/professionResearch";
+import { cleanProfession, createAgencySearch, createPagesProfessionRefresh, searchProfessionRecords, type ProfessionRecord } from "../server/professionResearch";
 
 interface Statement {
   bind(...values: (string | number)[]): Statement;
@@ -22,7 +22,7 @@ const saveProfession = `INSERT INTO professions (profession_key, label, agencies
   RETURNING label`;
 
 const json = (body: unknown, status = 200) =>
-  Response.json(body, { status, headers: { "Cache-Control": "no-store", "X-Caritas-Release": "v3.2.3" } });
+  Response.json(body, { status, headers: { "Cache-Control": "no-store", "X-Caritas-Release": "v3.2.4-test" } });
 
 async function readObject(request: Request) {
   const reader = request.body?.getReader();
@@ -61,12 +61,17 @@ export default {
         const { results } = await db.prepare("SELECT label FROM professions ORDER BY label COLLATE NOCASE").all<{ label: string }>();
         return json({ professions: results.map(row => row.label) });
       }
-      if (!["/api/generate-letter", "/api/search-database"].includes(pathname) || request.method !== "POST") {
+      if (!["/api/generate-letter", "/api/search-database", "/api/search-agencies"].includes(pathname) || request.method !== "POST") {
         return json({ error: "Risorsa non disponibile." }, 404);
       }
 
       const input = await readObject(request).catch(() => null);
       if (!input) return json({ error: "Richiesta non valida." }, 400);
+
+      if (pathname === "/api/search-agencies") {
+        const result = await createAgencySearch()(input);
+        return result ? json(result) : json({ error: "Controlla professione e zona." }, 400);
+      }
 
       if (pathname === "/api/search-database") {
         const query = typeof input.query === "string" ? input.query.slice(0, 100) : "";

@@ -215,3 +215,17 @@ export function createProfessionRefresh(saveProfession: (
     };
   };
 }
+
+export function createAgencySearch() {
+  const refresh = createPagesProfessionRefresh((_key, label) => label);
+  return async (input: { profession?: unknown; zone?: unknown }) => {
+    const profession = cleanProfession(input.profession);
+    if (!profession || typeof input.zone !== "string" || !input.zone.trim() || input.zone.length > 150) return null;
+    const { cooperatives } = await refresh(profession, input.zone);
+    return {
+      cooperatives,
+      note: cooperatives.length ? "Agenzie pertinenti individuate per l’area di Roma." :
+        "Nessuna agenzia specifica verificata nelle fonti disponibili.",
+    };
+  };
+}

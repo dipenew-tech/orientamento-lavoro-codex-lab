@@ -1,3 +1,4 @@
+import { createAgencySearch } from "./server/professionResearch";
 import express from "express";
 import path from "path";
 import fs from "fs";
@@ -338,6 +339,16 @@ const professionDirectory = createProfessionDirectory(directoryPath);
 
 app.get("/api/professions", (_req, res) => {
   res.json({ professions: professionDirectory.list() });
+});
+
+const searchAgencies = createAgencySearch();
+app.post("/api/search-agencies", async (req, res, next) => {
+  try {
+    const result = await searchAgencies(req.body ?? {});
+    return result ? res.json(result) : res.status(400).json({ error: "Controlla professione e zona." });
+  } catch (error) {
+    return next(error);
+  }
 });
 
 app.post("/api/generate-letter", async (req, res, next) => {
