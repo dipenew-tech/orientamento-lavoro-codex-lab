@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { createProfessionDirectory, cleanProfession } from "./professionDirectory";
+import { recentReviewedOffers } from "./professionResearch";
 import { generateLocalFallback } from "../src/lib/fallbackGenerator";
 import { generateWordDocument } from "../src/lib/wordGenerator";
 
@@ -88,4 +89,11 @@ test("a partial outage preserves valid matches and an unmatched profession stays
   } finally {
     db.close();
   }
+});
+
+test("reviewed agency links match the profession and expire after the stated Rome date", () => {
+  assert.equal(recentReviewedOffers("idraulico", new Date("2026-12-01T10:00:00Z")).length, 2);
+  assert.equal(recentReviewedOffers("orologiaio", new Date("2026-12-01T10:00:00Z")).length, 0);
+  assert.equal(recentReviewedOffers("idraulico", new Date("2026-12-20T23:00:00Z")).length, 1);
+  assert.equal(recentReviewedOffers("idraulico", new Date("2026-12-31T23:00:00Z")).length, 0);
 });

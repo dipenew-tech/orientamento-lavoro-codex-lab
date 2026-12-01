@@ -26,6 +26,31 @@ export function cleanProfession(value: unknown): string {
 
 type Offer = { agency: string; title: string; url: string };
 
+const reviewedOffers = [
+  {
+    agency: "Randstad Italia",
+    title: "Manutentore termoidraulico",
+    url: "https://www.randstad.it/offerte-lavoro/manutentore-termoidraulico_roma_d5480187-7c4e-479c-b2b5-f245b8362187/",
+    validUntil: "2026-12-20",
+  },
+  {
+    agency: "Manpower Italia",
+    title: "Termoidraulico manutentore e installatore",
+    url: "https://www.manpower.it/it/annuncio-lavoro/engineering/manutenzione-e-riparazione/termoidraulico-manutentore-ed-installatore/1066424",
+    validUntil: "2026-12-31",
+  },
+];
+
+function romeDate(date: Date): string {
+  return Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome" }).format(date);
+}
+
+export function recentReviewedOffers(profession: string, date: Date) {
+  const day = romeDate(date);
+  return reviewedOffers.filter(offer => day >= "2026-12-01" && day <= offer.validUntil &&
+    matchesProfession(normalizeSearchText(offer.title), profession));
+}
+
 function readOffers(source: typeof sources[number], html: string): Offer[] {
   const listing = new URL(source.listing);
   const offers = new Map<string, Offer>();
@@ -58,6 +83,7 @@ export function searchProfessionRecords(rows: Iterable<ProfessionRecord>, query:
   const matches = new Map<string, DatabaseSearchResult>();
   for (const { label, agencies, checked_at } of rows) {
     for (const agency of JSON.parse(String(agencies)) as Cooperative[]) {
+      if (agency.sourceValidUntil && romeDate(new Date()) > agency.sourceValidUntil) continue;
       const searchable = normalizeSearchText(`${label} ${agency.name} ${agency.description}`);
       if (!agency.sourceUrl || matches.has(agency.sourceUrl) || !terms.every(term => searchable.includes(term))) continue;
       matches.set(agency.sourceUrl, {
@@ -117,6 +143,7 @@ export function createProfessionRefresh(saveProfession: (
       if (!byAgency.has(offer.agency)) byAgency.set(offer.agency, offer);
     }
     const agencies = [...byAgency.values()];
+    const reviewed = !agencies.length ? recentReviewedOffers(key, new Date(checkedAt)) : [];
     const cooperatives: Cooperative[] = agencies.map(offer => ({
       name: offer.agency,
       address: "",
@@ -125,12 +152,24 @@ export function createProfessionRefresh(saveProfession: (
       description: `Annuncio pertinente nel repertorio ufficiale per Roma: ${offer.title}. Verifica sul sito sede, disponibilità e condizioni di candidatura.`,
       sourceUrl: offer.url,
     }));
-    const canonical = await saveProfession(key, label, JSON.stringify(cooperatives), checkedAt, available);
+    for (const offer of reviewed) {
+      cooperatives.push({
+        name: offer.agency,
+        address: "",
+        phone: "",
+        hours: "",
+        description: `Annuncio per Roma e dintorni: ${offer.title}. Verificato sulla fonte ufficiale il 01/12/2026. Controlla se è ancora aperto prima di candidarti.`,
+        sourceUrl: offer.url,
+        sourceValidUntil: offer.validUntil,
+      });
+    }
+    const canonical = await saveProfession(key, label, JSON.stringify(cooperatives), checkedAt, available || reviewed.length > 0);
     return {
       profession: canonical,
       cooperatives,
       note: [
-        cooperatives.length ? "Fonti ufficiali delle agenzie consultate per Roma. La disponibilità delle singole offerte va controllata sul sito." :
+        reviewed.length ? "La lettera include annunci ufficiali verificati il 01/12/2026. Controlla la disponibilità sul sito dell’agenzia." :
+          cooperatives.length ? "Fonti ufficiali delle agenzie consultate per Roma. La disponibilità delle singole offerte va controllata sul sito." :
           "Nessuna agenzia pertinente verificata nelle fonti disponibili per Roma. La lettera include i riferimenti territoriali generali.",
         incomplete ? "Una o più fonti risultano temporaneamente non consultabili." : "",
       ].filter(Boolean).join(" "),
