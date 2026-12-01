@@ -103,9 +103,12 @@ test("Pages uses a fresh official index for professions without manually reviewe
   const invalid = valid.replace("www.randstad.it", "example.org").replace("addetto-mensa", "falegname");
   const check = (checkedAt: string) => createPagesProfessionRefresh(
     (_key, label) => label,
-    async input => String(input).includes("raw.githubusercontent.com")
-      ? Response.json({ checkedAt, offers: [{ url: valid }, { url: invalid }] })
-      : new Response(null, { status: 503 }),
+    async (input, options) => {
+      assert.equal(options?.redirect, "manual");
+      return String(input).includes("raw.githubusercontent.com")
+        ? Response.json({ checkedAt, offers: [{ url: valid }, { url: invalid }] })
+        : new Response(null, { status: 503 });
+    },
   );
   const fresh = new Date().toISOString();
   const result = await check(fresh)("Addetto mensa", "Ostia");

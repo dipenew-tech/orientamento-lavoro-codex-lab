@@ -106,7 +106,7 @@ export async function collectAgencyOffers(fetchSource = fetch) {
   const results = await Promise.allSettled(sources.map(async source => {
     const response = await fetchSource(source.listing, {
       signal: AbortSignal.timeout(6500),
-      redirect: "error",
+      redirect: "manual",
     });
     if (!response.ok) throw new Error("Fonte non disponibile");
     const html = await response.text();
@@ -127,7 +127,7 @@ const snapshotUrl = "https://raw.githubusercontent.com/dipenew-tech/orientamento
 const snapshotLifetime = 12 * 60 * 60 * 1000;
 
 async function readPublishedOffers(fetchSource: typeof fetch, url: string) {
-  const response = await fetchSource(url, { signal: AbortSignal.timeout(6500), redirect: "error" });
+  const response = await fetchSource(url, { signal: AbortSignal.timeout(6500), redirect: "manual" });
   if (!response.ok) return null;
   const snapshot = await response.json();
   const checkedAt = new Date(snapshot.checkedAt);
