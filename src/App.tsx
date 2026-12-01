@@ -246,8 +246,8 @@ export default function App() {
     nationality: "",
     italianLevel: "Basso",
     jobSought: "",
-    zoneResident: "",
-    zoneJobSought: "",
+    zoneResident: "Ostia",
+    zoneJobSought: "Ostia",
     officinaOpportunity: false
   });
 
@@ -450,8 +450,8 @@ export default function App() {
       nationality: "",
       italianLevel: "Basso",
       jobSought: "",
-      zoneResident: "",
-      zoneJobSought: "",
+      zoneResident: "Ostia",
+      zoneJobSought: "Ostia",
       officinaOpportunity: false
     });
     setIsNewProfession(false);

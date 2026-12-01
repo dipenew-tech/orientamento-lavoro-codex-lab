@@ -22,7 +22,7 @@ const saveProfession = `INSERT INTO professions (profession_key, label, agencies
   RETURNING label`;
 
 const json = (body: unknown, status = 200) =>
-  Response.json(body, { status, headers: { "Cache-Control": "no-store", "X-Caritas-Release": "v3.2.1" } });
+  Response.json(body, { status, headers: { "Cache-Control": "no-store", "X-Caritas-Release": "v3.2.2" } });
 
 async function readObject(request: Request) {
   const reader = request.body?.getReader();
