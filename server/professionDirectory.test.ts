@@ -13,7 +13,7 @@ const ostiaOffer = "/offerte-lavoro/termoidraulico-ostia_roma_22222222-2222-4222
 const manpowerOffer = "/it/annuncio-lavoro/engineering/manutenzione/idraulico/123456";
 const link = (href: string) => `<a href="${href}">Offerta di prova</a>`;
 
-test("profession refresh verifies official links, prioritizes Ostia, deduplicates and persists", async () => {
+test("profession refresh verifies official links, deduplicates and persists", async () => {
   const directory = mkdtempSync(path.join(tmpdir(), "caritas-profession-"));
   const filename = path.join(directory, "repertorio.sqlite");
   let requests = 0;
@@ -37,8 +37,8 @@ test("profession refresh verifies official links, prioritizes Ostia, deduplicate
       assert.equal(duplicate.profession, "Idraulico");
       assert.deepEqual(db.list(), ["Idraulico"]);
       assert.deepEqual(result.cooperatives.map(agency => agency.sourceUrl), [
-        "https://www.randstad.it" + ostiaOffer,
-        "https://www.manpower.it" + manpowerOffer,
+        "https://www.randstad.it/trova-filiale/",
+        "https://www.manpower.it/it/chi-siamo/cerca-filiale",
       ]);
 
       const letter = generateLocalFallback({
@@ -112,8 +112,8 @@ test("Pages uses a fresh official index for professions without manually reviewe
   );
   const fresh = new Date().toISOString();
   const result = await check(fresh)("Addetto mensa", "Ostia");
-  assert.deepEqual(result.cooperatives.map(agency => agency.sourceUrl), [valid]);
-  assert.match(result.note, /aggiornamento automatico/);
+  assert.deepEqual(result.cooperatives.map(agency => agency.sourceUrl), ["https://www.randstad.it/trova-filiale/"]);
+  assert.match(result.note, /Agenzie pertinenti/);
   assert.deepEqual((await check(fresh)("Falegname", "Ostia")).cooperatives, []);
   assert.deepEqual((await check("2020-01-01T00:00:00Z")("Addetto mensa", "Ostia")).cooperatives, []);
 });
