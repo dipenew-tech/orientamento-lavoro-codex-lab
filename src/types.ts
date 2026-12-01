@@ -7,6 +7,7 @@ export interface Cooperative {
   email?: string;
   sourceUrl?: string;
   sourceValidUntil?: string;
+  sourceExpiresAt?: string;
   translatedName?: string;
   translatedDescription?: string;
 }

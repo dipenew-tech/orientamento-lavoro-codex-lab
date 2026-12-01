@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { createProfessionDirectory, cleanProfession } from "./professionDirectory";
-import { recentReviewedOffers } from "./professionResearch";
+import { createPagesProfessionRefresh, recentReviewedOffers } from "./professionResearch";
 import { generateLocalFallback } from "../src/lib/fallbackGenerator";
 import { generateWordDocument } from "../src/lib/wordGenerator";
 
@@ -96,4 +96,21 @@ test("reviewed agency links match the profession and expire after the stated Rom
   assert.equal(recentReviewedOffers("orologiaio", new Date("2026-12-01T10:00:00Z")).length, 0);
   assert.equal(recentReviewedOffers("idraulico", new Date("2026-12-20T23:00:00Z")).length, 1);
   assert.equal(recentReviewedOffers("idraulico", new Date("2026-12-31T23:00:00Z")).length, 0);
+});
+
+test("Pages uses a fresh official index for professions without manually reviewed offers", async () => {
+  const valid = "https://www.randstad.it/offerte-lavoro/addetto-mensa_roma_11111111-1111-4111-8111-111111111111/";
+  const invalid = valid.replace("www.randstad.it", "example.org").replace("addetto-mensa", "falegname");
+  const check = (checkedAt: string) => createPagesProfessionRefresh(
+    (_key, label) => label,
+    async input => String(input).includes("raw.githubusercontent.com")
+      ? Response.json({ checkedAt, offers: [{ url: valid }, { url: invalid }] })
+      : new Response(null, { status: 503 }),
+  );
+  const fresh = new Date().toISOString();
+  const result = await check(fresh)("Addetto mensa", "Ostia");
+  assert.deepEqual(result.cooperatives.map(agency => agency.sourceUrl), [valid]);
+  assert.match(result.note, /aggiornamento automatico/);
+  assert.deepEqual((await check(fresh)("Falegname", "Ostia")).cooperatives, []);
+  assert.deepEqual((await check("2020-01-01T00:00:00Z")("Addetto mensa", "Ostia")).cooperatives, []);
 });

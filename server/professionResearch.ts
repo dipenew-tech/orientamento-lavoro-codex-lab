@@ -81,9 +81,12 @@ export interface ProfessionRecord {
 export function searchProfessionRecords(rows: Iterable<ProfessionRecord>, query: string): DatabaseSearchResult[] {
   const terms = normalizeSearchText(query).split(" ").filter(Boolean);
   const matches = new Map<string, DatabaseSearchResult>();
+  const now = new Date();
+  const today = romeDate(now);
   for (const { label, agencies, checked_at } of rows) {
     for (const agency of JSON.parse(String(agencies)) as Cooperative[]) {
-      if (agency.sourceValidUntil && romeDate(new Date()) > agency.sourceValidUntil) continue;
+      if (agency.sourceValidUntil && today > agency.sourceValidUntil) continue;
+      if (agency.sourceExpiresAt && now.getTime() > Date.parse(agency.sourceExpiresAt)) continue;
       const searchable = normalizeSearchText(`${label} ${agency.name} ${agency.description}`);
       if (!agency.sourceUrl || matches.has(agency.sourceUrl) || !terms.every(term => searchable.includes(term))) continue;
       matches.set(agency.sourceUrl, {
@@ -99,45 +102,77 @@ export function searchProfessionRecords(rows: Iterable<ProfessionRecord>, query:
   return [...matches.values()];
 }
 
+export async function collectAgencyOffers(fetchSource = fetch) {
+  const results = await Promise.allSettled(sources.map(async source => {
+    const response = await fetchSource(source.listing, {
+      signal: AbortSignal.timeout(6500),
+      redirect: "error",
+    });
+    if (!response.ok) throw new Error("Fonte non disponibile");
+    const html = await response.text();
+    const offers = readOffers(source, html);
+    if (!offers.length) throw new Error("Nessun link leggibile nella fonte");
+    return offers;
+  }));
+  return {
+    offers: results.flatMap(result => result.status === "fulfilled" ? result.value : []),
+    checkedAt: new Date().toISOString(),
+    available: results.some(result => result.status === "fulfilled"),
+    incomplete: results.some(result => result.status === "rejected"),
+  };
+}
+
+
+const snapshotUrl = "https://raw.githubusercontent.com/dipenew-tech/orientamento-lavoro-codex-lab/caritas-offers/offers.json";
+const snapshotLifetime = 12 * 60 * 60 * 1000;
+
+async function readPublishedOffers(fetchSource: typeof fetch, url: string) {
+  const response = await fetchSource(url, { signal: AbortSignal.timeout(6500), redirect: "error" });
+  if (!response.ok) return null;
+  const snapshot = await response.json();
+  const checkedAt = new Date(snapshot.checkedAt);
+  const age = Date.now() - checkedAt.getTime();
+  if (!(age >= 0 && age <= snapshotLifetime) || !Array.isArray(snapshot.offers)) return null;
+  const offers: Offer[] = [];
+  for (const value of snapshot.offers.slice(0, 250)) {
+    if (typeof value?.url !== "string") continue;
+    const url = URL.parse(value.url);
+    if (!url || url.search || url.hash || url.username || url.password) continue;
+    const source = sources.find(item => new URL(item.listing).origin === url.origin);
+    const match = source?.offer.exec(url.pathname);
+    if (source && match) offers.push({ agency: source.name, title: normalizeSearchText(match[1]), url: url.href });
+  }
+  return offers.length ? { checkedAt, offers } : null;
+}
+
+export function createPagesProfessionRefresh(save: Parameters<typeof createProfessionRefresh>[0], fetchSource = fetch) {
+  return createProfessionRefresh(save, fetchSource, snapshotUrl);
+}
+
 export function createProfessionRefresh(saveProfession: (
   key: string, label: string, agencies: string, checkedAt: string, available: boolean,
-) => string | Promise<string>, fetchSource = fetch) {
-  async function loadOffers() {
-    const results = await Promise.allSettled(sources.map(async source => {
-      const response = await fetchSource(source.listing, {
-        signal: AbortSignal.timeout(6500),
-        redirect: "error",
-      });
-      if (!response.ok) throw new Error("Fonte non disponibile");
-      const html = await response.text();
-      const offers = readOffers(source, html);
-      if (!offers.length) throw new Error("Nessun link leggibile nella fonte");
-      return offers;
-    }));
-    return {
-      offers: results.flatMap(result => result.status === "fulfilled" ? result.value : []),
-      checkedAt: new Date().toISOString(),
-      available: results.some(result => result.status === "fulfilled"),
-      incomplete: results.some(result => result.status === "rejected"),
-    };
-  }
+) => string | Promise<string>, fetchSource = fetch, publishedUrl?: string) {
 
-  let cache: { expires: number; value: ReturnType<typeof loadOffers> } | undefined;
+  let cache: { expires: number; value: ReturnType<typeof collectAgencyOffers> } | undefined;
 
   return async function refresh(label: string, zone: string) {
     const key = normalizeSearchText(label);
     if (!cache || cache.expires <= Date.now()) {
-      cache = { expires: Date.now() + refreshInterval, value: loadOffers() };
+      cache = { expires: Date.now() + refreshInterval, value: collectAgencyOffers(fetchSource) };
       const current = cache;
       void current.value.then(result => {
         if (result.incomplete) current.expires = Math.min(current.expires, Date.now() + 60_000);
       });
     }
-    const { offers, checkedAt, available, incomplete } = await cache.value;
+    const index = publishedUrl ? readPublishedOffers(fetchSource, publishedUrl).catch(() => null) : null;
+    const [{ offers, checkedAt, available, incomplete }, recentIndex] = await Promise.all([cache.value, index]);
     const zoneKey = normalizeSearchText(zone);
     const inRequestedZone = (offer: Offer) => zoneKey && ` ${offer.title} `.includes(` ${zoneKey} `) ? 1 : 0;
-    const matches = offers.filter(offer => matchesProfession(offer.title, key))
-      .sort((a, b) => inRequestedZone(b) - inRequestedZone(a));
+    const matches = offers.filter(offer => matchesProfession(offer.title, key));
+    const published = !matches.length ? recentIndex : null;
+    const publishedMatches = published?.offers.filter(offer => matchesProfession(offer.title, key)) ?? [];
+    matches.push(...publishedMatches);
+    matches.sort((a, b) => inRequestedZone(b) - inRequestedZone(a));
     const byAgency = new Map<string, Offer>();
     for (const offer of matches) {
       if (!byAgency.has(offer.agency)) byAgency.set(offer.agency, offer);
@@ -149,8 +184,12 @@ export function createProfessionRefresh(saveProfession: (
       address: "",
       phone: "",
       hours: "",
-      description: `Annuncio pertinente nel repertorio ufficiale per Roma: ${offer.title}. Verifica sul sito sede, disponibilità e condizioni di candidatura.`,
+      description: `Annuncio nel repertorio ufficiale per Roma: ${offer.title}. ${publishedMatches.length && published
+        ? `Indice consultato il ${romeDate(published.checkedAt)}. ` : ""}Controlla sul sito sede, disponibilità e condizioni di candidatura.`,
       sourceUrl: offer.url,
+      ...(publishedMatches.length && published ? {
+        sourceExpiresAt: new Date(published.checkedAt.getTime() + snapshotLifetime).toISOString(),
+      } : {}),
     }));
     for (const offer of reviewed) {
       cooperatives.push({
@@ -163,12 +202,13 @@ export function createProfessionRefresh(saveProfession: (
         sourceValidUntil: offer.validUntil,
       });
     }
-    const canonical = await saveProfession(key, label, JSON.stringify(cooperatives), checkedAt, available || reviewed.length > 0);
+    const canonical = await saveProfession(key, label, JSON.stringify(cooperatives), checkedAt, available || cooperatives.length > 0);
     return {
       profession: canonical,
       cooperatives,
       note: [
-        reviewed.length ? "La lettera include annunci ufficiali verificati il 01/12/2026. Controlla la disponibilità sul sito dell’agenzia." :
+        publishedMatches.length ? "Risultati dall’ultimo aggiornamento automatico delle pagine ufficiali. Controlla la disponibilità sul sito dell’agenzia." :
+          reviewed.length ? "La lettera include annunci ufficiali verificati il 01/12/2026. Controlla la disponibilità sul sito dell’agenzia." :
           cooperatives.length ? "Fonti ufficiali delle agenzie consultate per Roma. La disponibilità delle singole offerte va controllata sul sito." :
           "Nessuna agenzia pertinente verificata nelle fonti disponibili per Roma. La lettera include i riferimenti territoriali generali.",
         incomplete ? "Una o più fonti risultano temporaneamente non consultabili." : "",

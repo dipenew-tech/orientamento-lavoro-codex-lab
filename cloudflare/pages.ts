@@ -1,7 +1,7 @@
 import { generateLocalFallback } from "../src/lib/fallbackGenerator";
 import { normalizeSearchText, searchLocalDatabase } from "../src/lib/localDb";
 import { standardProfessions } from "../src/lib/professionOptions";
-import { cleanProfession, createProfessionRefresh, searchProfessionRecords, type ProfessionRecord } from "../server/professionResearch";
+import { cleanProfession, createPagesProfessionRefresh, searchProfessionRecords, type ProfessionRecord } from "../server/professionResearch";
 
 interface Statement {
   bind(...values: (string | number)[]): Statement;
@@ -104,7 +104,7 @@ export default {
       if (standard || (input.newProfession !== true && !stored)) return json(generateLocalFallback(fields));
 
       // Keep I/O request-scoped. An isolate can serve simultaneous requests.
-      const refresh = createProfessionRefresh(async (key, label, agencies, checkedAt, available) => {
+      const refresh = createPagesProfessionRefresh(async (key, label, agencies, checkedAt, available) => {
         const row = await db.prepare(saveProfession)
           .bind(key, label, agencies, checkedAt, Number(available), Number(available)).first<{ label: string }>();
         if (!row) throw new Error("Professione non salvata");
