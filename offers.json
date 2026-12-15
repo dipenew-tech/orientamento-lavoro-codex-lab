@@ -1,6 +1,16 @@
 {
-  "checkedAt": "2026-12-14T21:12:52.534Z",
+  "checkedAt": "2026-12-15T19:40:39.651Z",
   "offers": [
+    {
+      "agency": "Randstad Italia",
+      "title": "banconisti e addetti allaccettazione categorie protette art1",
+      "url": "https://www.randstad.it/offerte-lavoro/banconisti-e-addetti-allaccettazione-categorie-protette-art1_roma_5606a749-2a33-4b53-be72-25bd5c75732d/"
+    },
+    {
+      "agency": "Randstad Italia",
+      "title": "specialista people development",
+      "url": "https://www.randstad.it/offerte-lavoro/specialista-people-development_roma_e6bef626-56e7-479a-9786-6084a6dca568/"
+    },
     {
       "agency": "Randstad Italia",
       "title": "infermiere fmnb",
@@ -142,16 +152,6 @@
       "url": "https://www.randstad.it/offerte-lavoro/specialista-gare-dappalto-tender-e-bid-specialist_roma_e886e33f-d3b2-4b27-991d-666908d70052/"
     },
     {
-      "agency": "Randstad Italia",
-      "title": "product genius intern mfnb",
-      "url": "https://www.randstad.it/offerte-lavoro/product-genius-intern-mfnb_roma_f7b21747-2c13-4ddf-854f-bb17b4d7750b/"
-    },
-    {
-      "agency": "Randstad Italia",
-      "title": "controlling intern mfnb",
-      "url": "https://www.randstad.it/offerte-lavoro/controlling-intern-mfnb_roma_11bb3c4e-dda1-48aa-aaf0-9ec8bc9a755c/"
-    },
-    {
       "agency": "Manpower Italia",
       "title": "roma centro chef de rang per struttura 5 stelle",
       "url": "https://www.manpower.it/it/annuncio-lavoro/horeca/ristorazione/roma-centro-chef-de-rang-per-struttura-5-stelle/979301"
@@ -193,6 +193,11 @@
     },
     {
       "agency": "Manpower Italia",
+      "title": "roma centro adettie alle pulizie",
+      "url": "https://www.manpower.it/it/annuncio-lavoro/ambiente-e-sostenibilita/pulizie/roma-centro-adettie-alle-pulizie/1074870"
+    },
+    {
+      "agency": "Manpower Italia",
       "title": "roma beauty consultant part time",
       "url": "https://www.manpower.it/it/annuncio-lavoro/consulenza-e-servizi/marketing-comunicazione/roma-beauty-consultant-part-time/1072335"
     },
@@ -210,11 +215,6 @@
       "agency": "Manpower Italia",
       "title": "addettie frutteria supermercato roma zona flaminio",
       "url": "https://www.manpower.it/it/annuncio-lavoro/gdo/sales/addettie-frutteria-supermercato-roma-zona-flaminio/1069049"
-    },
-    {
-      "agency": "Manpower Italia",
-      "title": "addettoariassortimentomercesettoreretail",
-      "url": "https://www.manpower.it/it/annuncio-lavoro/retail/sales/addettoariassortimentomercesettoreretail/1065157"
     },
     {
       "agency": "Manpower Italia",
