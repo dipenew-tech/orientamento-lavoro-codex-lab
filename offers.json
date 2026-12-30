@@ -1,6 +1,31 @@
 {
-  "checkedAt": "2026-12-30T06:51:43.170Z",
+  "checkedAt": "2026-12-30T16:18:14.551Z",
   "offers": [
+    {
+      "agency": "Randstad Italia",
+      "title": "idraulico senior",
+      "url": "https://www.randstad.it/offerte-lavoro/idraulico-senior_roma_a9615f9c-fe14-42a3-bd19-157815620322/"
+    },
+    {
+      "agency": "Randstad Italia",
+      "title": "stage ufficio qualita fmnb",
+      "url": "https://www.randstad.it/offerte-lavoro/stage-ufficio-qualita-fmnb_roma_47e17f97-5799-449a-bc0c-1a09f2838751/"
+    },
+    {
+      "agency": "Randstad Italia",
+      "title": "customer support intern mfnb",
+      "url": "https://www.randstad.it/offerte-lavoro/customer-support-intern-mfnb_roma_cd494d2c-dfc1-4e2c-a264-07da55ec399f/"
+    },
+    {
+      "agency": "Randstad Italia",
+      "title": "franchising sales coordinator per le regioni lazio campania e umbria",
+      "url": "https://www.randstad.it/offerte-lavoro/franchising-sales-coordinator-per-le-regioni-lazio-campania-e-umbria_roma_f6a17528-76c4-42ba-ba1d-937e9bdbd2e2/"
+    },
+    {
+      "agency": "Randstad Italia",
+      "title": "addetto segreteria e affari generali categoria protetta l6899 fmnb",
+      "url": "https://www.randstad.it/offerte-lavoro/addetto-segreteria-e-affari-generali-categoria-protetta-l6899-fmnb_roma_209ddd9d-bda5-43b0-84cc-253c7458b6ba/"
+    },
     {
       "agency": "Randstad Italia",
       "title": "governante ai piani mfnb hotel",
@@ -127,26 +152,6 @@
       "url": "https://www.randstad.it/offerte-lavoro/contabile-settore-automotive_roma_ec988437-c061-46b9-ba0d-dc536bee8453/"
     },
     {
-      "agency": "Randstad Italia",
-      "title": "impiegato contabile zona eur",
-      "url": "https://www.randstad.it/offerte-lavoro/impiegato-contabile-zona-eur_roma_5b2b7f28-fab7-44b5-90e0-1faf14ade3ef/"
-    },
-    {
-      "agency": "Randstad Italia",
-      "title": "energy sustainability management",
-      "url": "https://www.randstad.it/offerte-lavoro/energy-sustainability-management_roma_1ee8f6bb-5b06-4f83-9d28-b85c08d8aa79/"
-    },
-    {
-      "agency": "Randstad Italia",
-      "title": "consulente commerciale automotive piva fmnb",
-      "url": "https://www.randstad.it/offerte-lavoro/consulente-commerciale-automotive-piva-fmnb_roma_756a41a8-4a6c-4c7e-add2-e802ea28f400/"
-    },
-    {
-      "agency": "Randstad Italia",
-      "title": "addetto alle pulizie fmnb",
-      "url": "https://www.randstad.it/offerte-lavoro/addetto-alle-pulizie-fmnb_roma_2b64efea-6ba3-4795-abf9-9f7bb7919c86/"
-    },
-    {
       "agency": "Manpower Italia",
       "title": "roma centro chef de rang per struttura 5 stelle",
       "url": "https://www.manpower.it/it/annuncio-lavoro/horeca/ristorazione/roma-centro-chef-de-rang-per-struttura-5-stelle/979301"
@@ -213,11 +218,6 @@
     },
     {
       "agency": "Manpower Italia",
-      "title": "addettie gdo roma centro",
-      "url": "https://www.manpower.it/it/annuncio-lavoro/gdo/sales/addettie-gdo-roma-centro/1069096"
-    },
-    {
-      "agency": "Manpower Italia",
       "title": "addettie frutteria supermercato roma zona flaminio",
       "url": "https://www.manpower.it/it/annuncio-lavoro/gdo/sales/addettie-frutteria-supermercato-roma-zona-flaminio/1069049"
     },
@@ -235,6 +235,11 @@
       "agency": "Manpower Italia",
       "title": "controllercategorieprotettel6899",
       "url": "https://www.manpower.it/it/annuncio-lavoro/horeca/contabilita/controllercategorieprotettel6899/1032983"
+    },
+    {
+      "agency": "Manpower Italia",
+      "title": "operaio capo servizio pulizie uffici part time",
+      "url": "https://www.manpower.it/it/annuncio-lavoro/horeca/pulizie/operaio-capo-servizio-pulizie-uffici-part-time/1031956"
     }
   ]
 }
