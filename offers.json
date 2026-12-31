@@ -1,6 +1,11 @@
 {
-  "checkedAt": "2026-12-31T06:52:50.515Z",
+  "checkedAt": "2026-12-31T16:31:53.575Z",
   "offers": [
+    {
+      "agency": "Randstad Italia",
+      "title": "addetti ai traslochi roma",
+      "url": "https://www.randstad.it/offerte-lavoro/addetti-ai-traslochi-roma_roma_2d1a9507-06cc-4a14-ae77-ab731c369f13/"
+    },
     {
       "agency": "Randstad Italia",
       "title": "idraulico senior",
@@ -147,11 +152,6 @@
       "url": "https://www.randstad.it/offerte-lavoro/assistente-di-direzione-part-time-fmnb_roma_22cb2ccd-0429-4899-8f29-a694dbe3bacb/"
     },
     {
-      "agency": "Randstad Italia",
-      "title": "contabile settore automotive",
-      "url": "https://www.randstad.it/offerte-lavoro/contabile-settore-automotive_roma_ec988437-c061-46b9-ba0d-dc536bee8453/"
-    },
-    {
       "agency": "Manpower Italia",
       "title": "roma centro chef de rang per struttura 5 stelle",
       "url": "https://www.manpower.it/it/annuncio-lavoro/horeca/ristorazione/roma-centro-chef-de-rang-per-struttura-5-stelle/979301"
@@ -190,6 +190,11 @@
       "agency": "Manpower Italia",
       "title": "junioraccountantcategorieprotetteart1l6899roma",
       "url": "https://www.manpower.it/it/annuncio-lavoro/consulenza-e-servizi/contabilita/junioraccountantcategorieprotetteart1l6899roma/954274"
+    },
+    {
+      "agency": "Manpower Italia",
+      "title": "executiveassistantconinglesefluentecategorieprotetteart1l6899",
+      "url": "https://www.manpower.it/it/annuncio-lavoro/consulenza-e-servizi/amministrazione/executiveassistantconinglesefluentecategorieprotetteart1l6899/1078877"
     },
     {
       "agency": "Manpower Italia",
@@ -235,11 +240,6 @@
       "agency": "Manpower Italia",
       "title": "controllercategorieprotettel6899",
       "url": "https://www.manpower.it/it/annuncio-lavoro/horeca/contabilita/controllercategorieprotettel6899/1032983"
-    },
-    {
-      "agency": "Manpower Italia",
-      "title": "operaio capo servizio pulizie uffici part time",
-      "url": "https://www.manpower.it/it/annuncio-lavoro/horeca/pulizie/operaio-capo-servizio-pulizie-uffici-part-time/1031956"
     }
   ]
 }
